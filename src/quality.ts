@@ -13,7 +13,7 @@ export interface Finding {
 
 const graphemes=new Intl.Segmenter("und",{granularity:"grapheme"});
 
-function measured(line:string):number {
+export function measureWidth(line:string):number {
   let width=0;
   for(const {segment} of graphemes.segment(line)){
     if(!/^[\u200e\u200f]*$/.test(segment)) width++;
@@ -27,7 +27,7 @@ function finding(row:ScreenCue,code:Reason,actual:number,limit:number,peers:stri
 
 function lineFindings(row:ScreenCue,venue:Venue){
   const findings:Finding[]=[];
-  const widths=row.cue.rows.map(line=>measured(line.text));
+  const widths=row.cue.rows.map(line=>measureWidth(line.text));
   const total=widths.reduce((a,b)=>a+b,0);
   const maxWidth=Math.max(...widths);
   if(widths.length>venue.lines) findings.push(finding(row,"lines",widths.length,venue.lines));

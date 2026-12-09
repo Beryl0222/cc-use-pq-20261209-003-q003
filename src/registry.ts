@@ -123,6 +123,14 @@ export class Registry {
     return {show,film:this.films.get(show.film)!,venue:this.venues.get(show.venue)!};
   }
 
+  findFilm(id:string):Film|undefined {
+    return this.films.get(id);
+  }
+
+  findVenue(id:string):Venue|undefined {
+    return this.venues.get(id);
+  }
+
   entries() {
     return [...this.shows.values()].sort((a,b)=>a.start-b.start || (a.id<b.id?-1:Number(a.id>b.id)));
   }

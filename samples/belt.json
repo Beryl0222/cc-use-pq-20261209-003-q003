@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": "river-village-belt-20261209",
+  "film": "River",
+  "venue": "village",
+  "version": "belt-v1",
+  "segments": [
+    {
+      "id": "v-open",
+      "start": 0,
+      "end": 4500,
+      "occupied": [],
+      "note": "片头段落无节目叠字"
+    },
+    {
+      "id": "v-name-a",
+      "start": 4500,
+      "end": 7000,
+      "occupied": [3],
+      "note": "双语地名条：村口路（底边第3行）"
+    },
+    {
+      "id": "v-pause-strip",
+      "start": 7000,
+      "end": 12000,
+      "occupied": [2, 3],
+      "note": "礼仪暂停期间地名与条带占用下两行"
+    },
+    {
+      "id": "v-road-clear",
+      "start": 12000,
+      "end": 15000,
+      "occupied": [],
+      "note": "路段画面为空白区域"
+    },
+    {
+      "id": "v-road-name",
+      "start": 15000,
+      "end": 20000,
+      "occupied": [3],
+      "note": "双语地名条：灯下小路（底边第3行）"
+    }
+  ]
+}

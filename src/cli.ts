@@ -16,6 +16,8 @@ import { libraryReview,readLibrary } from "./library.js";
 import { compareShows } from "./compare-show.js";
 
 import { agenda,readAgenda } from "./agenda.js";
+import { readBelt,beltPlan } from "./belt.js";
+import type { BeltTable } from "./belt.js";
 
 const commands={
   agenda:["agenda"],
@@ -39,8 +41,12 @@ const commands={
   evidence:["cue"],
   locate:["from","to"],
   coverage:["from","to"],
-  deliver:["show","output"],
-  verify:["show","delivery"],
+  belt:["show","output","belt","belt-file","scene","table"],
+  place:["show","output","belt","belt-file","scene","table"],
+  placement:["show","output","belt","belt-file","scene","table"],
+  scene:["show","output","belt","belt-file","scene","table"],
+  deliver:["show","output","belt","belt-file","scene","table"],
+  verify:["show","delivery","belt","belt-file","scene","table"],
 } as const;
 
 type Command=keyof typeof commands;
@@ -79,6 +85,12 @@ class Options{
     demand(/^(0|[1-9][0-9]{0,14})$/.test(value),"option",0,0,"需要无前导零的非负整数");
     return integer(Number(value),0,high,name);
   }
+}
+
+async function loadBeltTable(options:Options,registry:Registry):Promise<BeltTable|null>{
+  const beltPath=options.optional("belt")??options.optional("belt-file")??options.optional("scene")??options.optional("table");
+  if(!beltPath) return null;
+  return readBelt(await readConfig(beltPath,1024*1024),registry);
 }
 
 async function run(command:Command,options:Options){
@@ -151,8 +163,19 @@ async function run(command:Command,options:Options){
     case "schedule": return plan;
     case "preview": return preview(plan,{start:options.number("from",bound),end:options.number("to",bound)});
     case "quality": return quality(plan);
+    case "belt":
+    case "place":
+    case "placement":
+    case "scene": {
+      const table=await loadBeltTable(options,registry);
+      const report=beltPlan(registry,plan,table);
+      if(options.optional("output")) await writeResult(options.value("output"),JSON.stringify(report,null,2)+"\n");
+      return report;
+    }
     case "deliver": {
-      const draft=delivery(registry,parsed,plan);
+      const table=await loadBeltTable(options,registry);
+      const belt=table?beltPlan(registry,plan,table):null;
+      const draft=delivery(registry,parsed,plan,belt);
       if(options.optional("output")) await writeResult(options.value("output"),JSON.stringify(draft,null,2)+"\n");
       return draft;
     }
@@ -160,7 +183,13 @@ async function run(command:Command,options:Options){
       const saved=await readConfig(options.value("delivery"),64*1024*1024);
       demand(saved&&typeof saved==="object"&&"output" in saved&&typeof saved.output==="string"&&"proof" in saved,
         "delivery",0,0,"需要由接收工具保存的放映包");
-      return verifyDeliverable(delivery(registry,parsed,plan),saved.output,saved.proof);
+      const proof=saved.proof as Record<string,unknown>;
+      const table=await loadBeltTable(options,registry);
+      if(!table && proof && typeof proof==="object" && "belt" in proof){
+        demand(false,"belt_required",0,0,"该放映包按当时的安全带表出具，核回时请用 --belt 提供同一份画面限制");
+      }
+      const belt=table?beltPlan(registry,plan,table):null;
+      return verifyDeliverable(delivery(registry,parsed,plan,belt),saved.output,saved.proof);
     }
   }
 }
